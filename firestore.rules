@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ⚠️ لازم يبقى مطابق تماماً لـ ADMIN_EMAIL فـ admin.js (حساب التاجر).
+    function adminEmail() { return '111aez333@gmail.com'; }
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == adminEmail() && request.auth.token.email_verified == true;
+    }
+    function cloudImg(u) { return u is string && u.size() <= 500 && u.matches('https://res\\.cloudinary\\.com/prp1oxzx/.*'); }
+    function imgsOk(l) {
+      return l is list && l.size() <= 6 && (l.size() < 1 || cloudImg(l[0])) && (l.size() < 2 || cloudImg(l[1])) &&
+        (l.size() < 3 || cloudImg(l[2])) && (l.size() < 4 || cloudImg(l[3])) && (l.size() < 5 || cloudImg(l[4])) && (l.size() < 6 || cloudImg(l[5]));
+    }
+
+    // سعر التوصيل لازم يطابق إعدادات المتجر (ما يقدرش الزبون يبدّلو).
+    function storePath() { return /databases/$(database)/documents/settings/store; }
+    function feeOk(d) {
+      return !exists(storePath())
+        ? d.deliveryFee == 0
+        : d.deliveryFee == ((get(storePath()).data.get('freeFrom', 0) > 0 && d.subtotal >= get(storePath()).data.get('freeFrom', 0))
+            ? 0 : get(storePath()).data.get('deliveryFee', 0));
+    }
+
+    // ===================== PRODUCTS =====================
+    // القراءة العامة للمنتوجات المفعّلة فقط. الكتابة للتاجر وحدو.
+    match /products/{id} {
+      allow read: if resource.data.active == true || isAdmin();
+      allow create, update: if isAdmin() &&
+        request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 120 &&
+        request.resource.data.price is number && request.resource.data.price >= 0 &&
+        request.resource.data.active is bool &&
+        request.resource.data.description is string && request.resource.data.description.size() <= 3000 &&
+        imgsOk(request.resource.data.images);
+      allow delete: if isAdmin();
+    }
+
+    // ===================== STORE SETTINGS =====================
+    match /settings/store {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ===================== ORDERS =====================
+    // الزبون يبعث طلب بلا حساب. القراءة بالمعرّف فقط (get): المعرّف عشوائي طويل وهو "رقم التتبع".
+    // التاجر وحدو يعمل list ويبدّل الحالة.
+    match /orders/{id} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if
+        request.resource.data.keys().hasOnly(['customerName','phone','wilaya','city','address','note','items','subtotal','deliveryFee','total','status','createdAt','updatedAt']) &&
+        request.resource.data.keys().hasAll(['customerName','phone','wilaya','address','items','subtotal','deliveryFee','total','status','createdAt']) &&
+        request.resource.data.status == 'new' &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.customerName is string && request.resource.data.customerName.size() >= 2 && request.resource.data.customerName.size() <= 80 &&
+        request.resource.data.phone is string && request.resource.data.phone.size() >= 8 && request.resource.data.phone.size() <= 20 &&
+        request.resource.data.wilaya is string && request.resource.data.wilaya.size() >= 2 && request.resource.data.wilaya.size() <= 60 &&
+        request.resource.data.get('city', '') is string && request.resource.data.get('city', '').size() <= 80 &&
+        request.resource.data.address is string && request.resource.data.address.size() >= 3 && request.resource.data.address.size() <= 300 &&
+        request.resource.data.get('note', '') is string && request.resource.data.get('note', '').size() <= 500 &&
+        request.resource.data.items is list && request.resource.data.items.size() >= 1 && request.resource.data.items.size() <= 30 &&
+        request.resource.data.subtotal is number && request.resource.data.subtotal >= 0 &&
+        request.resource.data.deliveryFee is number && request.resource.data.deliveryFee >= 0 && request.resource.data.deliveryFee <= 100000 &&
+        request.resource.data.total is number && request.resource.data.total == request.resource.data.subtotal + request.resource.data.deliveryFee &&
+        feeOk(request.resource.data);
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+  }
+}
