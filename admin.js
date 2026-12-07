@@ -208,7 +208,7 @@ $('#productForm').addEventListener('submit', async e => {
 });
 
 // ---------- الإعدادات ----------
-const SET_FIELDS = { storeName: '#stName', tagline: '#stTagline', phone: '#stPhone', whatsapp: '#stWhatsapp', heroTitle: '#stHeroTitle', heroText: '#stHeroText', footer: '#stFooter' };
+const SET_FIELDS = { storeName: '#stName', tagline: '#stTagline', phone: '#stPhone', whatsapp: '#stWhatsapp', messenger: '#stMessenger', heroTitle: '#stHeroTitle', heroText: '#stHeroText', footer: '#stFooter' };
 async function loadSettings() {
   try {
     const s = await getDoc(doc(db, 'settings', 'store')); const d = s.exists() ? s.data() : {};

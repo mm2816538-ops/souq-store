@@ -35,7 +35,33 @@ function normalizeDzPhone(p) { let s = String(p || '').replace(/[^\d+]/g, ''); i
 function lsGet(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } }
 
-let settings = { storeName: 'سوق الجزائر', deliveryFee: 0, freeFrom: 0 };
+const DEFAULT_PHONE = '0557239883';
+let settings = { storeName: 'متجري', deliveryFee: 0, freeFrom: 0, phone: DEFAULT_PHONE, whatsapp: '', messenger: '' };
+
+// ---------- التواصل (واتساب / ماسنجر / هاتف) ----------
+function contactPhone() { return settings.whatsapp || settings.phone || DEFAULT_PHONE; }
+function waLink(text = '') { return `https://wa.me/${normalizeDzPhone(contactPhone())}${text ? '?text=' + encodeURIComponent(text) : ''}`; }
+// الحقل فـ الإعدادات يقبل اسم المستخدم أو رابط الصفحة (facebook.com/xxx أو m.me/xxx)
+function msLink() {
+  let u = String(settings.messenger || '').trim();
+  if (!u) return '';
+  u = u.replace(/^https?:\/\/(www\.|m\.)?(facebook\.com|fb\.com|messenger\.com\/t|m\.me)\//i, '').split(/[?#]/)[0].replace(/\/+$/, '');
+  return /^[A-Za-z0-9._-]{3,100}$/.test(u) ? `https://m.me/${u}` : '';
+}
+function prettyPhone(p) {
+  const d = String(p || '').replace(/\D/g, ''), l = d.startsWith('213') ? '0' + d.slice(3) : d;
+  return l.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})$/, '$1 $2 $3 $4');
+}
+function setHref(sel, href) { const el = $(sel); if (!el) return; if (href) { el.href = href; el.hidden = false; } else el.hidden = true; }
+function applyContacts() {
+  const phone = contactPhone(), tel = `tel:+${normalizeDzPhone(phone)}`, ms = msLink();
+  const wa = waLink('السلام عليكم، حبيت نسأل على منتوجاتكم');
+  ['#heroWa', '#contactWa', '#fabWa', '#footerWa'].forEach(s => setHref(s, wa));
+  ['#heroMs', '#contactMs', '#fabMs'].forEach(s => setHref(s, ms));
+  ['#heroCall', '#contactCall', '#footerCall'].forEach(s => setHref(s, tel));
+  $$('.phone-text').forEach(e => { e.textContent = prettyPhone(phone); });
+  const cl = $('#contactLine'); if (cl) cl.textContent = `اتصل بينا: ${prettyPhone(phone)}`;
+}
 let products = [];
 const productMap = new Map();
 let cart = lsGet('souq_cart', []);      // [{id, qty}]
@@ -51,7 +77,7 @@ async function loadSettings() {
   applySettings();
 }
 function applySettings() {
-  const name = settings.storeName || 'سوق الجزائر';
+  const name = settings.storeName || 'متجري';
   $('#storeName').textContent = name;
   $('#brandIcon').textContent = name.trim().charAt(0) || 'س';
   document.title = `${name} | متجر إلكتروني`;
@@ -59,7 +85,8 @@ function applySettings() {
   if (settings.heroTitle) $('#heroTitle').textContent = settings.heroTitle;
   if (settings.heroText) $('#heroText').textContent = settings.heroText;
   $('#footerText').textContent = settings.footer || `© ${name}`;
-  if (settings.phone) $('#contactLine').textContent = `اتصل بينا: ${settings.phone}`;
+  const logo = $('#heroLogo'); if (logo) logo.textContent = name.trim().charAt(0) || 'س';
+  applyContacts();
 }
 function deliveryFeeFor(subtotal) {
   const fee = Number(settings.deliveryFee) || 0, free = Number(settings.freeFrom) || 0;
@@ -93,10 +120,10 @@ function productCard(p) {
   return `<article class="listing" data-id="${esc(p.id)}"><div class="listing-img">
     ${im ? `<img src="${esc(im)}" alt="${esc(p.name)}" loading="lazy" decoding="async">` : '<span>🛍️</span>'}
     ${off ? `<span class="off-badge">-${off}%</span>` : ''}
-    ${!inStock(p) ? '<span class="soldout">نفدت الكمية</span>' : ''}</div>
-    <div class="listing-body"><div class="listing-title">${esc(p.name)}</div>
-    <div class="price">${money(p.price)} ${p.oldPrice > p.price ? `<s class="old-price">${money(p.oldPrice)}</s>` : ''}</div>
-    <button class="small-btn success" data-add="${esc(p.id)}" ${inStock(p) ? '' : 'disabled'}>＋ أضف للسلة</button></div></article>`;
+    ${!inStock(p) ? '<span class="soldout">نفدت الكمية</span>' : ''}
+    <button class="qa" data-add="${esc(p.id)}" aria-label="أضف للسلة" title="أضف للسلة" ${inStock(p) ? '' : 'disabled'}>＋</button></div>
+    <div class="listing-body">${p.category ? `<div class="meta">${esc(p.category)}</div>` : ''}<div class="listing-title">${esc(p.name)}</div>
+    <div class="price-row"><span class="price">${money(p.price)}</span>${p.oldPrice > p.price ? `<s class="old-price">${money(p.oldPrice)}</s>` : ''}</div></div></article>`;
 }
 function renderProducts() {
   const q = ($('#globalSearch').value || '').trim().toLowerCase();
@@ -125,7 +152,10 @@ function openProduct(id) {
     <p style="line-height:1.8;white-space:pre-line">${esc(p.description || '')}</p>
     ${inStock(p) ? `<div class="qty-row"><b>الكمية:</b><div class="qty"><button type="button" id="qMinus">−</button><span id="qVal">1</span><button type="button" id="qPlus">＋</button></div>${p.stock != null ? `<small class="muted">متوفر: ${Number(p.stock)}</small>` : ''}</div>
     <div class="detail-actions"><button class="primary" id="addBtn">🛒 أضف للسلة</button><button class="secondary" id="buyBtn">⚡ اطلب الآن</button></div>`
-      : '<div class="notice notice-warning">هذا المنتوج نفدت كميتو حالياً.</div>'}`;
+      : '<div class="notice notice-warning">هذا المنتوج نفدت كميتو حالياً.</div>'}
+    <div class="contact-row"><a class="btn-wa" id="pdWa" target="_blank" rel="noopener">💬 اسأل عن هذا المنتوج</a><a class="btn-ms" id="pdMs" target="_blank" rel="noopener" hidden>🗨️ ماسنجر</a></div>`;
+  setHref('#pdWa', waLink(`السلام عليكم، حبيت نسأل على: ${p.name} (${money(p.price)})\n${location.origin}${location.pathname}?product=${id}`));
+  setHref('#pdMs', msLink());
   let qty = 1; const max = p.stock != null ? Number(p.stock) : 99;
   $$('#productContent .gal-thumb').forEach(t => t.onclick = () => { $('#mainImg').src = t.dataset.img; $$('#productContent .gal-thumb').forEach(x => x.classList.toggle('on', x === t)); });
   $('#qMinus') && ($('#qMinus').onclick = () => { qty = Math.max(1, qty - 1); $('#qVal').textContent = qty; });
@@ -214,11 +244,8 @@ $('#checkoutForm').addEventListener('submit', async e => {
     cart = []; saveCart(); e.target.reset();
     $('#checkoutModal').hidden = true;
     $('#successCode').textContent = ref.id;
-    const wa = $('#successWa');
-    if (settings.whatsapp || settings.phone) {
-      const msg = `السلام عليكم، دخلت طلب رقم ${ref.id} باسم ${order.customerName}`;
-      wa.href = `https://wa.me/${normalizeDzPhone(settings.whatsapp || settings.phone)}?text=${encodeURIComponent(msg)}`; wa.hidden = false;
-    } else wa.hidden = true;
+    setHref('#successWa', waLink(`السلام عليكم، دخلت طلب رقم ${ref.id} باسم ${order.customerName}`));
+    setHref('#successMs', msLink());
     $('#successModal').hidden = false;
   } catch (err) {
     console.error(err);
@@ -279,6 +306,7 @@ $('#darkModeToggle').onclick = () => {
 window.addEventListener('load', () => { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW:', e)); });
 
 (async () => {
+  applyContacts();
   await Promise.all([loadSettings(), loadProducts()]);
   const p = new URLSearchParams(location.search);
   if (p.get('view') === 'track') go('track');

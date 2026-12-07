@@ -12,12 +12,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="format-detection" content="telephone=no">
   <meta name="description" content="متجر إلكتروني جزائري: اطلب منتوجاتك واستلمها فـ دارك والدفع عند الاستلام.">
-  <title>سوق الجزائر | متجر إلكتروني</title>
+  <title>متجري | متجر إلكتروني</title>
   <link rel="canonical" href="https://111aez333-creator.github.io/algeria-marketplace/">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="سوق الجزائر">
+  <meta property="og:site_name" content="متجري">
   <meta property="og:locale" content="ar_DZ">
-  <meta property="og:title" content="سوق الجزائر | متجر إلكتروني">
+  <meta property="og:title" content="متجري | متجر إلكتروني">
   <meta property="og:description" content="اطلب منتوجاتك أونلاين والدفع عند الاستلام.">
   <meta property="og:url" content="https://111aez333-creator.github.io/algeria-marketplace/">
   <meta property="og:image" content="https://111aez333-creator.github.io/algeria-marketplace/og-image.png">
@@ -37,11 +37,13 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="loadingOverlay" class="loading-overlay" hidden><div class="spinner"></div><span>جاري التحميل...</span></div>
 
+  <div class="announce"><span>🚚 توصيل لكل الولايات</span><span>💵 <b>الدفع عند الاستلام</b></span><span>💬 اطلب عبر واتساب</span></div>
+
   <header class="topbar">
     <div class="container topbar-inner">
       <button class="brand" data-view="home" aria-label="الرئيسية">
         <span class="brand-icon" id="brandIcon">س</span>
-        <span class="brand-copy"><strong id="storeName">سوق الجزائر</strong><small id="storeTagline">اطلب والدفع عند الاستلام 🇩🇿</small></span>
+        <span class="brand-copy"><strong id="storeName">متجري</strong><small id="storeTagline">اطلب والدفع عند الاستلام 🇩🇿</small></span>
       </button>
 
       <div class="desktop-search">
@@ -52,7 +54,7 @@
 
       <div class="top-actions">
         <button class="icon-btn" id="darkModeToggle" title="وضع ليلي/نهاري" aria-label="تبديل الوضع الليلي">🌙</button>
-        <button class="icon-btn" data-view="track" aria-label="طلباتي">📦</button>
+        <button class="icon-btn" data-view="track" aria-label="طلباتي" title="طلباتي">📦</button>
         <button class="sell-btn" id="cartBtn" aria-label="السلة">🛒 السلة <span id="cartBadge" class="badge" hidden>0</span></button>
       </div>
     </div>
@@ -62,11 +64,25 @@
     <section id="homeView" class="view active">
       <div class="container">
         <div class="store-hero" id="storeHero">
-          <h1 id="heroTitle">مرحبا بيك فـ متجرنا</h1>
-          <p id="heroText">اختار منتوجاتك، عمّر معلوماتك، ونوصلولك الطلب لدارك. الدفع عند الاستلام.</p>
-          <div class="hero-search">
-            <span>⌕</span><input id="heroSearch" type="search" placeholder="ابحث عن منتوج...">
-            <button class="primary" id="heroSearchBtn">بحث</button>
+          <div class="hero-copy">
+            <div class="hero-eyebrow">✨ تسوّق أونلاين بكل ثقة</div>
+            <h1 id="heroTitle">مرحبا بيك فـ متجرنا</h1>
+            <p id="heroText">اختار منتوجاتك، عمّر معلوماتك، ونوصلولك الطلب لدارك. الدفع عند الاستلام.</p>
+            <div class="hero-search">
+              <span>⌕</span><input id="heroSearch" type="search" placeholder="ابحث عن منتوج...">
+              <button class="primary" id="heroSearchBtn">بحث</button>
+            </div>
+            <div class="hero-cta">
+              <a class="btn-wa" id="heroWa" target="_blank" rel="noopener">💬 واتساب</a>
+              <a class="btn-ms" id="heroMs" target="_blank" rel="noopener" hidden>🗨️ ماسنجر</a>
+              <a class="btn-call" id="heroCall">📞 اتصل</a>
+            </div>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="art-card"><span class="art-logo" id="heroLogo">س</span><b>تسوّق بسهولة</b><small>طلب بدقيقة، دفع عند الاستلام</small></div>
+            <span class="float f1">🚚 توصيل سريع</span>
+            <span class="float f2">💵 ادفع عند الاستلام</span>
+            <span class="float f3">⭐ جودة مضمونة</span>
           </div>
         </div>
 
@@ -86,8 +102,22 @@
       <div class="container section feature-strip">
         <div class="feature-card"><span>💵</span><div><b>الدفع عند الاستلام</b><small>ما تدفع والو حتى تستلم طلبك.</small></div></div>
         <div class="feature-card"><span>🚚</span><div><b>توصيل لكل الولايات</b><small>نوصّلو طلبك لباب دارك.</small></div></div>
-        <div class="feature-card"><span>📞</span><div><b>تواصل مباشر</b><small id="contactLine">نتصلو بيك لتأكيد الطلب.</small></div></div>
+        <div class="feature-card"><span>💬</span><div><b>رد سريع</b><small>واتساب وماسنجر فـ خدمتك.</small></div></div>
+        <div class="feature-card"><span>🛡️</span><div><b>طلب مضمون</b><small id="contactLine">نتصلو بيك لتأكيد الطلب.</small></div></div>
       </div>
+
+      <section class="container section contact-section" id="contact">
+        <div class="contact-box">
+          <div class="section-kicker">تواصل معنا</div>
+          <h2>عندك سؤال؟ كلمنا مباشرة</h2>
+          <p>نجاوبوك على واتساب وماسنجر فـ أي وقت، ونعاونوك تختار المنتوج المناسب.</p>
+          <div class="contact-cards">
+            <a class="contact-card wa" id="contactWa" target="_blank" rel="noopener"><span class="cc-ico">💬</span><div><b>واتساب</b><small class="phone-text">0557 23 98 83</small></div></a>
+            <a class="contact-card ms" id="contactMs" target="_blank" rel="noopener" hidden><span class="cc-ico">🗨️</span><div><b>ماسنجر</b><small>ابعثلنا رسالة</small></div></a>
+            <a class="contact-card call" id="contactCall"><span class="cc-ico">📞</span><div><b>اتصال هاتفي</b><small class="phone-text">0557 23 98 83</small></div></a>
+          </div>
+        </div>
+      </section>
     </section>
 
     <section id="trackView" class="view container page-section narrow-page">
@@ -104,8 +134,15 @@
   </main>
 
   <footer class="container store-footer">
-    <small id="footerText">© سوق الجزائر</small> · <a href="admin.html" rel="nofollow">دخول التاجر</a>
+    <small id="footerText">© متجري</small>
+    <small>للطلب والاستفسار: <a id="footerWa" target="_blank" rel="noopener">واتساب</a> · <a id="footerCall">اتصال</a> · <a href="admin.html" rel="nofollow">دخول التاجر</a></small>
   </footer>
+
+  <!-- أزرار التواصل العائمة -->
+  <div class="fab" id="fab">
+    <a class="fab-btn ms" id="fabMs" target="_blank" rel="noopener" title="ماسنجر" aria-label="ماسنجر" hidden>🗨️</a>
+    <a class="fab-btn wa" id="fabWa" target="_blank" rel="noopener" title="واتساب" aria-label="تواصل عبر واتساب">💬</a>
+  </div>
 
   <!-- تفاصيل المنتج -->
   <div id="productModal" class="modal" hidden>
@@ -159,11 +196,12 @@
       <h2>تم إرسال طلبك!</h2>
       <p class="muted" style="margin:8px 0">رقم طلبك (احتفظ بيه للتتبع):</p>
       <div class="order-code" id="successCode"></div>
-      <p class="muted" style="margin:10px 0;font-size:13px">راح نتصلو بيك قريب لتأكيد الطلب.</p>
+      <p class="muted" style="margin:10px 0;font-size:13px">راح نتصلو بيك قريب لتأكيد الطلب. تقدر تسرّع التأكيد بمراسلتنا:</p>
       <div class="detail-actions">
-        <a class="secondary" id="successWa" target="_blank" rel="noopener" hidden style="text-decoration:none;text-align:center;padding:12px">🟢 راسل التاجر على واتساب</a>
-        <button class="primary" data-close-success type="button">تمام</button>
+        <a class="btn-wa" id="successWa" target="_blank" rel="noopener">💬 أكّد على واتساب</a>
+        <a class="btn-ms" id="successMs" target="_blank" rel="noopener" hidden>🗨️ ماسنجر</a>
       </div>
+      <button class="secondary full" data-close-success type="button" style="margin-top:10px">تمام</button>
     </div>
   </div>
 
