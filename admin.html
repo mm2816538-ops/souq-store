@@ -92,6 +92,8 @@
               <label>السعر (دج)<input id="pfPrice" type="number" min="0" required></label>
               <label>السعر قبل التخفيض <span class="muted">(اختياري)</span><input id="pfOld" type="number" min="0"></label>
               <label>القسم<input id="pfCategory" list="catList" maxlength="60" placeholder="مثال: ملابس"><datalist id="catList"></datalist></label>
+              <label>المقاسات <span class="muted">(فاصلة بينهم، اختياري)</span><input id="pfSizes" maxlength="200" placeholder="S, M, L, XL  أو  40, 41, 42"></label>
+              <label>الألوان <span class="muted">(فاصلة بينهم، اختياري)</span><input id="pfColors" maxlength="200" placeholder="أسود, أبيض, أحمر"></label>
               <label>الكمية المتوفرة <span class="muted">(فارغ = غير محدودة)</span><input id="pfStock" type="number" min="0"></label>
             </div>
             <label>الوصف<textarea id="pfDesc" rows="4" maxlength="3000"></textarea></label>
@@ -119,8 +121,15 @@
               <label>رقم الهاتف<input id="stPhone" inputmode="tel" maxlength="20"></label>
               <label>رقم واتساب <span class="muted">(إذا مختلف)</span><input id="stWhatsapp" inputmode="tel" maxlength="20" placeholder="0557239883"></label>
               <label>ماسنجر <span class="muted">(رابط حسابك أو صفحتك فـ فيسبوك)</span><input id="stMessenger" maxlength="120" placeholder="https://facebook.com/اسمك  أو  https://m.me/اسمك" dir="ltr"></label>
-              <label>سعر التوصيل (دج)<input id="stFee" type="number" min="0"></label>
+              <label>سعر التوصيل للمنزل (دج)<input id="stFee" type="number" min="0"></label>
+              <label>سعر التوصيل للمكتب (دج) <span class="muted">(فارغ = نفس سعر المنزل)</span><input id="stFeeOffice" type="number" min="0"></label>
               <label>توصيل مجاني ابتداءً من (دج) <span class="muted">(0 = معطّل)</span><input id="stFree" type="number" min="0"></label>
+            </div>
+            <h3 style="margin:14px 0 6px">🔗 روابط التواصل الاجتماعي <span class="muted" style="font-size:13px">(اللي تعمرو يبان للزبائن)</span></h3>
+            <div class="form-grid">
+              <label>تيكتوك <span class="muted">(رابط أو @اسمك)</span><input id="stTiktok" maxlength="150" dir="ltr" placeholder="https://tiktok.com/@yourname"></label>
+              <label>فيسبوك <span class="muted">(رابط الصفحة)</span><input id="stFacebook" maxlength="150" dir="ltr" placeholder="https://facebook.com/yourpage"></label>
+              <label>إنستغرام <span class="muted">(رابط أو اسم الحساب)</span><input id="stInstagram" maxlength="150" dir="ltr" placeholder="https://instagram.com/yourname"></label>
             </div>
             <label>عنوان الصفحة الرئيسية<input id="stHeroTitle" maxlength="100"></label>
             <label>نص الترحيب<textarea id="stHeroText" rows="2" maxlength="250"></textarea></label>

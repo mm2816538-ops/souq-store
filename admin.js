@@ -82,7 +82,8 @@ function renderOrders() {
     const items = (o.items || []).map(i => {
       const cur = products.find(p => p.id === i.id);
       const mismatch = cur && Number(cur.price) !== Number(i.price);
-      return `<div>• ${esc(i.name)} ×${Number(i.qty)} — ${money(i.price)}${mismatch ? ` <span class="badge-flag">⚠️ السعر الحالي ${money(cur.price)}</span>` : ''}</div>`;
+      const opt = [i.size && `المقاس: ${esc(i.size)}`, i.color && `اللون: ${esc(i.color)}`].filter(Boolean).join(' • ');
+      return `<div>• ${esc(i.name)}${opt ? ` <b>(${opt})</b>` : ''} ×${Number(i.qty)} — ${money(i.price)}${mismatch ? ` <span class="badge-flag">⚠️ السعر الحالي ${money(cur.price)}</span>` : ''}</div>`;
     }).join('');
     const calc = (o.items || []).reduce((s, i) => s + Number(i.price) * Number(i.qty), 0);
     const bad = calc !== Number(o.subtotal);
@@ -95,6 +96,7 @@ function renderOrders() {
       <div class="row">📍 ${esc(o.wilaya)}${o.city ? ' - ' + esc(o.city) : ''} • ${esc(o.address)}</div>
       ${o.note ? `<div class="row">📝 ${esc(o.note)}</div>` : ''}
       <div class="order-items">${items}</div>
+      <div class="row">🚚 ${o.deliveryType === 'office' ? '🏢 توصيل للمكتب' : '🏠 توصيل للمنزل'}</div>
       <div class="row">المجموع ${money(o.subtotal)} + توصيل ${money(o.deliveryFee)} = <b>${money(o.total)}</b></div>
       ${bad ? '<div class="badge-flag">⚠️ المجموع ما يطابقش الأسعار المسجّلة، راجع الطلب</div>' : ''}
       <div class="admin-item-actions">
@@ -168,6 +170,7 @@ function editProduct(id) {
   const p = products.find(x => x.id === id); if (!p) return;
   $('#pfId').value = id; $('#pfName').value = p.name || ''; $('#pfPrice').value = p.price ?? '';
   $('#pfOld').value = p.oldPrice || ''; $('#pfCategory').value = p.category || '';
+  $('#pfSizes').value = (p.sizes || []).join(', '); $('#pfColors').value = (p.colors || []).join(', ');
   $('#pfStock').value = p.stock == null ? '' : p.stock; $('#pfDesc').value = p.description || '';
   $('#pfActive').checked = !!p.active; formImages = [...(p.images || [])]; renderPreview();
   $('#productFormTitle').textContent = '✏️ تعديل المنتوج'; $('#pfCancel').hidden = false;
@@ -188,12 +191,14 @@ $('#pfFiles').addEventListener('change', async e => {
   catch (err) { toast(err.message || 'فشل الرفع'); }
   finally { showLoading(false); e.target.value = ''; }
 });
+const parseList = v => [...new Set(String(v).split(/[,،\n]/).map(x => x.trim().slice(0, 30)).filter(Boolean))].slice(0, 12);
 $('#productForm').addEventListener('submit', async e => {
   e.preventDefault();
   const stockRaw = $('#pfStock').value.trim();
   const data = {
     name: $('#pfName').value.trim(), price: Number($('#pfPrice').value), oldPrice: Number($('#pfOld').value) || 0,
     category: $('#pfCategory').value.trim(), stock: stockRaw === '' ? null : Math.max(0, Math.floor(Number(stockRaw))),
+    sizes: parseList($('#pfSizes').value), colors: parseList($('#pfColors').value),
     description: $('#pfDesc').value.trim(), images: formImages.slice(0, 6), active: $('#pfActive').checked, updatedAt: serverTimestamp()
   };
   if (!data.name || !(data.price >= 0)) { toast('اكتب الاسم والسعر'); return; }
@@ -208,17 +213,18 @@ $('#productForm').addEventListener('submit', async e => {
 });
 
 // ---------- الإعدادات ----------
-const SET_FIELDS = { storeName: '#stName', tagline: '#stTagline', phone: '#stPhone', whatsapp: '#stWhatsapp', messenger: '#stMessenger', heroTitle: '#stHeroTitle', heroText: '#stHeroText', footer: '#stFooter' };
+const SET_FIELDS = { storeName: '#stName', tagline: '#stTagline', phone: '#stPhone', whatsapp: '#stWhatsapp', messenger: '#stMessenger', tiktok: '#stTiktok', facebook: '#stFacebook', instagram: '#stInstagram', heroTitle: '#stHeroTitle', heroText: '#stHeroText', footer: '#stFooter' };
 async function loadSettings() {
   try {
     const s = await getDoc(doc(db, 'settings', 'store')); const d = s.exists() ? s.data() : {};
     for (const [k, sel] of Object.entries(SET_FIELDS)) $(sel).value = d[k] || '';
-    $('#stFee').value = d.deliveryFee ?? ''; $('#stFree').value = d.freeFrom ?? '';
+    $('#stFee').value = d.deliveryFee ?? ''; $('#stFeeOffice').value = d.deliveryFeeOffice ?? ''; $('#stFree').value = d.freeFrom ?? '';
   } catch (e) { console.warn(e); }
 }
 $('#settingsForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const d = { deliveryFee: Math.max(0, Number($('#stFee').value) || 0), freeFrom: Math.max(0, Number($('#stFree').value) || 0), updatedAt: serverTimestamp() };
+  const fee = Math.max(0, Number($('#stFee').value) || 0), feeO = $('#stFeeOffice').value.trim();
+  const d = { deliveryFee: fee, deliveryFeeOffice: feeO === '' ? fee : Math.max(0, Number(feeO) || 0), freeFrom: Math.max(0, Number($('#stFree').value) || 0), updatedAt: serverTimestamp() };
   for (const [k, sel] of Object.entries(SET_FIELDS)) d[k] = $(sel).value.trim();
   showLoading(true);
   try { await setDoc(doc(db, 'settings', 'store'), d, { merge: true }); toast('تم حفظ الإعدادات ✅'); }

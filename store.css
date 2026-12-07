@@ -235,3 +235,34 @@ button.primary.large { box-shadow: 0 12px 24px -10px rgba(11,122,117,.8); }
 .order-card { border: 1px solid var(--border); border-radius: 16px; padding: 14px; background: var(--card-bg); }
 .order-card.is-new { border-inline-start: 5px solid var(--warning); }
 .order-items { margin: 8px 0; display: grid; gap: 4px; font-size: 13px; }
+
+
+/* ===== خيارات المنتوج / نوع التوصيل / روابط اجتماعية ===== */
+.opt-wrap{display:grid;gap:12px;margin:14px 0}
+.opt-group{display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:14px;border:1px solid transparent}
+.opt-group.missing{border-color:var(--danger,#e11d48);background:rgba(225,29,72,.06)}
+.opt-chips{display:flex;flex-wrap:wrap;gap:8px}
+.opt-chip{min-width:46px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--border);background:var(--card-bg);color:inherit;font:inherit;font-weight:700;cursor:pointer;transition:.15s}
+.opt-chip:hover{border-color:var(--primary,#0b7a75)}
+.opt-chip.on{background:var(--primary,#0b7a75);border-color:var(--primary,#0b7a75);color:#fff;box-shadow:0 6px 16px rgba(11,122,117,.28)}
+.delivery-choice{display:grid;gap:8px;margin:12px 0}
+.dc-opt{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1.5px solid var(--border);border-radius:14px;cursor:pointer;background:var(--card-bg);font-weight:700}
+.dc-opt input{width:18px;height:18px;accent-color:var(--primary,#0b7a75);flex:none}
+.dc-opt:has(input:checked){border-color:var(--primary,#0b7a75);background:rgba(11,122,117,.08)}
+.dc-opt em{font-style:normal;color:var(--primary,#0b7a75);margin-inline-start:4px}
+.cart-info small{display:block;font-size:12px}
+.social-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;justify-content:center}
+.social-row[hidden]{display:none!important}
+.social-link{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:999px;font-weight:800;text-decoration:none;color:#fff;transition:.15s}
+.social-link:hover{transform:translateY(-2px)}
+.social-link.tiktok{background:#111}
+.social-link.facebook{background:#1877f2}
+.social-link.instagram{background:linear-gradient(45deg,#f09433,#dc2743 55%,#bc1888)}
+.social-row.small{margin-top:8px;justify-content:flex-start}
+.social-row.small .social-link{padding:6px 12px;font-size:13px}
+
+/* إصلاحات: نوع التوصيل صف أفقي + اختيار واضح */
+.delivery-choice .dc-opt{display:flex!important;flex-direction:row!important;align-items:center;gap:10px}
+.delivery-choice .dc-opt input{width:20px!important;height:20px;min-height:0;padding:0;margin:0;flex:none}
+.delivery-choice .dc-opt span{flex:1}
+.opt-chip.on{background:#0b7a75!important;border-color:#0b7a75!important;color:#fff!important}

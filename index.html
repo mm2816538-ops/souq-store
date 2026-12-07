@@ -116,6 +116,7 @@
             <a class="contact-card ms" id="contactMs" target="_blank" rel="noopener" hidden><span class="cc-ico">🗨️</span><div><b>ماسنجر</b><small>ابعثلنا رسالة</small></div></a>
             <a class="contact-card call" id="contactCall"><span class="cc-ico">📞</span><div><b>اتصال هاتفي</b><small class="phone-text">0557 23 98 83</small></div></a>
           </div>
+          <div class="social-row" id="socialRow" hidden></div>
         </div>
       </section>
     </section>
@@ -136,6 +137,7 @@
   <footer class="container store-footer">
     <small id="footerText">© متجري</small>
     <small>للطلب والاستفسار: <a id="footerWa" target="_blank" rel="noopener">واتساب</a> · <a id="footerCall">اتصال</a> · <a href="admin.html" rel="nofollow">دخول التاجر</a></small>
+    <div class="social-row small" id="footerSocial" hidden></div>
   </footer>
 
   <!-- أزرار التواصل العائمة -->
@@ -182,6 +184,11 @@
         </div>
         <label>العنوان بالتفصيل<textarea name="address" required minlength="3" rows="2" maxlength="300" placeholder="الحي، رقم المنزل، أقرب معلم..."></textarea></label>
         <label>ملاحظة <span class="muted">(اختياري)</span><textarea name="note" rows="2" maxlength="500"></textarea></label>
+        <div class="delivery-choice" role="radiogroup" aria-label="نوع التوصيل">
+          <b>نوع التوصيل</b>
+          <label class="dc-opt"><input type="radio" name="deliveryType" value="home" checked><span>🏠 للمنزل <em id="feeHomeTxt"></em></span></label>
+          <label class="dc-opt"><input type="radio" name="deliveryType" value="office"><span>🏢 للمكتب (Stop desk) <em id="feeOfficeTxt"></em></span></label>
+        </div>
         <div id="checkoutSummary" class="cart-summary"></div>
         <button class="primary large full" type="submit">تأكيد الطلب 🛍️</button>
       </form>

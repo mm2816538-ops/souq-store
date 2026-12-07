@@ -18,8 +18,13 @@ service cloud.firestore {
     function feeOk(d) {
       return !exists(storePath())
         ? d.deliveryFee == 0
-        : d.deliveryFee == ((get(storePath()).data.get('freeFrom', 0) > 0 && d.subtotal >= get(storePath()).data.get('freeFrom', 0))
-            ? 0 : get(storePath()).data.get('deliveryFee', 0));
+        : feeCalc(d, get(storePath()).data);
+    }
+    // التوصيل للمنزل = deliveryFee، للمكتب = deliveryFeeOffice (إذا ما كانش يرجع لـ deliveryFee).
+    function feeCalc(d, s) {
+      return d.deliveryFee == ((s.get('freeFrom', 0) > 0 && d.subtotal >= s.get('freeFrom', 0))
+        ? 0
+        : (d.get('deliveryType', 'home') == 'office' ? s.get('deliveryFeeOffice', s.get('deliveryFee', 0)) : s.get('deliveryFee', 0)));
     }
 
     // ===================== PRODUCTS =====================
@@ -48,9 +53,10 @@ service cloud.firestore {
       allow get: if true;
       allow list: if isAdmin();
       allow create: if
-        request.resource.data.keys().hasOnly(['customerName','phone','wilaya','city','address','note','items','subtotal','deliveryFee','total','status','createdAt','updatedAt']) &&
+        request.resource.data.keys().hasOnly(['customerName','phone','wilaya','city','address','note','items','subtotal','deliveryFee','deliveryType','total','status','createdAt','updatedAt']) &&
         request.resource.data.keys().hasAll(['customerName','phone','wilaya','address','items','subtotal','deliveryFee','total','status','createdAt']) &&
         request.resource.data.status == 'new' &&
+        request.resource.data.get('deliveryType', 'home') in ['home', 'office'] &&
         request.resource.data.createdAt == request.time &&
         request.resource.data.customerName is string && request.resource.data.customerName.size() >= 2 && request.resource.data.customerName.size() <= 80 &&
         request.resource.data.phone is string && request.resource.data.phone.size() >= 8 && request.resource.data.phone.size() <= 20 &&
