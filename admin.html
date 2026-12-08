@@ -115,6 +115,16 @@
         <div class="form-card">
           <h2>⚙️ إعدادات المتجر</h2>
           <form id="settingsForm">
+            <div class="logo-field">
+              <div id="stLogoPreview" class="logo-preview">🛍️</div>
+              <div style="flex:1">
+                <b>شعار المتجر</b> <span class="muted">(اختياري)</span>
+                <input type="hidden" id="stLogo">
+                <input type="file" id="stLogoFile" accept="image/jpeg,image/png,image/webp">
+                <button type="button" class="small-btn danger" id="stLogoRemove" hidden>حذف الشعار</button>
+                <small class="muted" style="display:block">يبان فـ أعلى الموقع. يُفضّل صورة مربعة. لا تنسى تضغط "حفظ الإعدادات".</small>
+              </div>
+            </div>
             <div class="form-grid">
               <label>اسم المتجر<input id="stName" maxlength="60"></label>
               <label>شعار قصير<input id="stTagline" maxlength="80"></label>

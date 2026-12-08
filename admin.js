@@ -214,11 +214,26 @@ $('#productForm').addEventListener('submit', async e => {
 });
 
 // ---------- الإعدادات ----------
-const SET_FIELDS = { storeName: '#stName', tagline: '#stTagline', phone: '#stPhone', whatsapp: '#stWhatsapp', messenger: '#stMessenger', metaPixel: '#stMetaPixel', tiktokPixel: '#stTiktokPixel', tiktok: '#stTiktok', facebook: '#stFacebook', instagram: '#stInstagram', heroTitle: '#stHeroTitle', heroText: '#stHeroText', footer: '#stFooter' };
+function showLogo(u) {
+  $('#stLogo').value = u || '';
+  const t = thumb(u, 160);
+  $('#stLogoPreview').innerHTML = t ? `<img src="${esc(t)}" alt="">` : '🛍️';
+  $('#stLogoRemove').hidden = !t;
+}
+$('#stLogoFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  showLoading(true);
+  try { showLogo(await uploadImage(f)); toast('تم رفع الشعار، اضغط حفظ الإعدادات ✅'); }
+  catch (err) { toast(err.message || 'فشل الرفع'); }
+  finally { showLoading(false); e.target.value = ''; }
+});
+$('#stLogoRemove').onclick = () => showLogo('');
+const SET_FIELDS = { storeName: '#stName', tagline: '#stTagline', phone: '#stPhone', whatsapp: '#stWhatsapp', messenger: '#stMessenger', logo: '#stLogo', metaPixel: '#stMetaPixel', tiktokPixel: '#stTiktokPixel', tiktok: '#stTiktok', facebook: '#stFacebook', instagram: '#stInstagram', heroTitle: '#stHeroTitle', heroText: '#stHeroText', footer: '#stFooter' };
 async function loadSettings() {
   try {
     const s = await getDoc(doc(db, 'settings', 'store')); const d = s.exists() ? s.data() : {};
     for (const [k, sel] of Object.entries(SET_FIELDS)) $(sel).value = d[k] || '';
+    showLogo(d.logo || '');
     $('#stFee').value = d.deliveryFee ?? ''; $('#stFeeOffice').value = d.deliveryFeeOffice ?? ''; $('#stFree').value = d.freeFrom ?? '';
   } catch (e) { console.warn(e); }
 }

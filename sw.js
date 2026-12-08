@@ -1,4 +1,4 @@
-const CACHE_NAME = 'souq-store-v26';
+const CACHE_NAME = 'souq-store-v28';
 const APP_SHELL = [
   './', './index.html', './style.css', './store.css', './app.js',
   './firebase-config.js', './manifest.json',

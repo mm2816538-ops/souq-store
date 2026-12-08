@@ -96,6 +96,11 @@ function applySettings() {
   if (settings.heroText) $('#heroText').textContent = settings.heroText;
   $('#footerText').textContent = settings.footer || `© ${name}`;
   const logo = $('#heroLogo'); if (logo) logo.textContent = name.trim().charAt(0) || 'س';
+  const lu = img(settings.logo, 160, 160);
+  if (lu) {
+    for (const el of [$('#brandIcon'), logo]) if (el) { el.textContent = ''; const i = document.createElement('img'); i.src = lu; i.alt = name; el.appendChild(i); el.classList.add('has-logo'); }
+    const fav = document.querySelector('link[rel=icon]'); if (fav) fav.href = lu;
+  }
   applyContacts(); renderSocial(); loadPixels();
 }
 // ---------- البكسل (Meta / TikTok): يتحمّل غير إذا التاجر حط المعرّف فـ الإعدادات ----------
@@ -271,11 +276,12 @@ function summaryHtml() {
 function openCart() {
   const lines = cartLines();
   $('#cartItems').innerHTML = lines.length ? lines.map(({ p, qty, size, color, key }) => `<div class="cart-line">
-    <img src="${esc(img(p.images?.[0], 120, 120))}" alt="" onerror="this.style.visibility='hidden'">
+    <img src="${esc(img(p.images?.[0], 120, 120))}" alt="">
     <div class="cart-info"><b>${esc(p.name)}</b>${size || color ? `<small class="muted">${[size && 'المقاس: ' + esc(size), color && 'اللون: ' + esc(color)].filter(Boolean).join(' • ')}</small>` : ''}<span>${money(p.price)}</span></div>
     <div class="qty small"><button type="button" data-dec="${esc(key)}">−</button><span>${qty}</span><button type="button" data-inc="${esc(key)}">＋</button></div>
     <button type="button" class="small-btn danger" data-rm="${esc(key)}" aria-label="حذف">🗑️</button></div>`).join('') : '<div class="empty small-empty">السلة فارغة.</div>';
   $('#cartSummary').innerHTML = lines.length ? summaryHtml() : '';
+  $$('#cartItems .cart-line img').forEach(i => i.addEventListener('error', () => { i.style.visibility = 'hidden'; }, { once: true }));
   $('#checkoutBtn').hidden = !lines.length;
   $$('#cartItems [data-inc]').forEach(b => b.onclick = () => { const l = cart.find(x => lineKey(x) === b.dataset.inc); if (l) { addToCart(l.id, 1, true, { size: l.size, color: l.color }); openCart(); } });
   $$('#cartItems [data-dec]').forEach(b => b.onclick = () => { const l = cart.find(x => lineKey(x) === b.dataset.dec); if (l) { l.qty--; if (l.qty < 1) cart = cart.filter(x => x !== l); saveCart(); openCart(); } });
