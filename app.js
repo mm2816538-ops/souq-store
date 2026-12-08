@@ -6,6 +6,9 @@ import {
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-app-check.js';
 import { firebaseConfig, appCheckSiteKey } from './firebase-config.js';
 
+// حماية من الـ clickjacking (تحميل الموقع داخل iframe).
+try { if (top !== self) top.location = self.location; } catch { document.documentElement.style.display = 'none'; }
+
 const firebaseApp = initializeApp(firebaseConfig);
 try {
   if (['localhost', '127.0.0.1'].includes(location.hostname)) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
@@ -32,6 +35,12 @@ function img(url, w = 600, h = 600) {
   return url.replace('/upload/', `/upload/f_auto,q_auto,w_${w},h_${h},c_limit/`);
 }
 function normalizeDzPhone(p) { let s = String(p || '').replace(/[^\d+]/g, ''); if (s.startsWith('+')) s = s.slice(1); if (s.startsWith('00')) s = s.slice(2); if (s.startsWith('213')) return s; if (s.startsWith('0')) return '213' + s.slice(1); return '213' + s; }
+// رقم جزائري محلي: 05/06/07 + 8 أرقام (يقبل +213 والمسافات). يرجع '' إذا غير صحيح.
+function cleanDzMobile(p) {
+  let s = String(p || '').replace(/[\s.\-()]/g, '');
+  if (s.startsWith('+213')) s = '0' + s.slice(4); else if (s.startsWith('00213')) s = '0' + s.slice(5); else if (s.startsWith('213')) s = '0' + s.slice(3);
+  return /^0[567]\d{8}$/.test(s) ? s : '';
+}
 function lsGet(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } }
 
@@ -67,7 +76,7 @@ let products = [];
 const productMap = new Map();
 let cart = lsGet('souq_cart', []);      // [{id, qty}]
 let activeCategory = '';
-let lastSubmit = 0;
+let lastSubmit = 0, sending = false;
 
 // ---------- الإعدادات ----------
 async function loadSettings() {
@@ -87,7 +96,34 @@ function applySettings() {
   if (settings.heroText) $('#heroText').textContent = settings.heroText;
   $('#footerText').textContent = settings.footer || `© ${name}`;
   const logo = $('#heroLogo'); if (logo) logo.textContent = name.trim().charAt(0) || 'س';
-  applyContacts(); renderSocial();
+  applyContacts(); renderSocial(); loadPixels();
+}
+// ---------- البكسل (Meta / TikTok): يتحمّل غير إذا التاجر حط المعرّف فـ الإعدادات ----------
+let pixelsLoaded = false;
+function loadPixels() {
+  if (pixelsLoaded) return; pixelsLoaded = true;
+  const meta = String(settings.metaPixel || '').trim(), tt = String(settings.tiktokPixel || '').trim();
+  try {
+    if (/^\d{8,20}$/.test(meta)) {
+      const n = window.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
+      if (!window._fbq) window._fbq = n; n.push = n; n.loaded = true; n.version = '2.0'; n.queue = [];
+      const s = document.createElement('script'); s.async = true; s.src = 'https://connect.facebook.net/en_US/fbevents.js'; document.head.appendChild(s);
+      n('init', meta); n('track', 'PageView');
+    }
+    if (/^[A-Za-z0-9]{10,30}$/.test(tt)) {
+      const t = window.ttq = window.ttq || []; window.TiktokAnalyticsObject = 'ttq';
+      ['page', 'track', 'identify', 'instances', 'debug', 'on', 'off', 'once', 'ready', 'alias', 'group', 'enableCookie', 'disableCookie'].forEach(m => { t[m] = function () { t.push([m].concat([].slice.call(arguments, 0))); }; });
+      const s = document.createElement('script'); s.async = true; s.src = `https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=${encodeURIComponent(tt)}&lib=ttq`; document.head.appendChild(s);
+      t.page();
+    }
+  } catch (e) { console.warn('pixel:', e); }
+}
+// ev: ViewContent | AddToCart | InitiateCheckout | Purchase
+function trackPx(ev, { ids = [], name = '', value = 0, qty = 1 } = {}) {
+  try {
+    if (window.fbq) window.fbq('track', ev, { content_ids: ids, content_name: name, content_type: 'product', value, currency: 'DZD', num_items: qty });
+    if (window.ttq) window.ttq.track(ev === 'Purchase' ? 'PlaceAnOrder' : ev, { content_id: ids[0] || '', content_name: name, content_type: 'product', value, currency: 'DZD', quantity: qty });
+  } catch { }
 }
 function baseFee(type = deliveryType) {
   const home = Number(settings.deliveryFee) || 0;
@@ -195,6 +231,7 @@ function openProduct(id) {
   $('#addBtn') && ($('#addBtn').onclick = () => { const o = pick(); if (!o) return; addToCart(id, qty, false, o); $('#productModal').hidden = true; });
   $('#buyBtn') && ($('#buyBtn').onclick = () => { const o = pick(); if (!o) return; addToCart(id, qty, true, o); $('#productModal').hidden = true; openCheckout(); });
   $('#productModal').hidden = false;
+  trackPx('ViewContent', { ids: [id], name: p.name, value: p.price });
 }
 
 // ---------- السلة ----------
@@ -209,7 +246,9 @@ function addToCart(id, qty = 1, silent = false, opts = null) {
   const max = p.stock != null ? Number(p.stock) : 99;
   const size = opts?.size || '', color = opts?.color || '';
   const line = cart.find(l => lineKey(l) === `${id}|${size}|${color}`);
+  if (!line && cart.length >= 10) { toast('السلة وصلت الحد الأقصى (10 منتوجات مختلفة).'); return; }
   if (line) line.qty = Math.min(max, line.qty + qty); else cart.push({ id, qty: Math.min(max, qty), size, color });
+  trackPx('AddToCart', { ids: [id], name: p.name, value: p.price * qty, qty });
   saveCart();
   if (!silent) toast('تمت الإضافة للسلة 🛒');
 }
@@ -252,6 +291,7 @@ function openCheckout() {
   const refreshFees = () => { $('#feeHomeTxt').textContent = feeTxt('home'); $('#feeOfficeTxt').textContent = feeTxt('office'); $('#checkoutSummary').innerHTML = summaryHtml(); };
   deliveryType = 'home'; $$('#checkoutForm [name=deliveryType]').forEach(r => { r.checked = r.value === 'home'; r.onchange = () => { if (r.checked) { deliveryType = r.value; refreshFees(); } }; });
   refreshFees();
+  { const ls = cartLines(); trackPx('InitiateCheckout', { ids: ls.map(l => l.p.id), value: ls.reduce((s, l) => s + l.p.price * l.qty, 0), qty: ls.reduce((s, l) => s + l.qty, 0) }); }
   const saved = lsGet('souq_customer', null);
   const f = $('#checkoutForm');
   if (saved) for (const k of ['customerName', 'phone', 'wilaya', 'city', 'address']) if (saved[k] && f.elements[k]) f.elements[k].value = saved[k];
@@ -260,12 +300,14 @@ function openCheckout() {
 $('#checkoutForm').addEventListener('submit', async e => {
   e.preventDefault();
   const f = new FormData(e.target);
-  if (f.get('website')) return;
+  if (f.get('website') || sending) return;
   if (Date.now() - lastSubmit < 20000) { toast('⏳ انتظر شوية قبل طلب جديد.'); return; }
+  const recent = lsGet('souq_ts', []).filter(t => Date.now() - t < 3600000);
+  if (recent.length >= 3) { toast('وصلت الحد الأقصى للطلبات فـ الساعة. اتصل بينا مباشرة 📞'); return; }
   const lines = cartLines(); if (!lines.length) { toast('السلة فارغة'); return; }
   const t = totals();
   const order = {
-    customerName: String(f.get('customerName') || '').trim(), phone: String(f.get('phone') || '').trim(),
+    customerName: String(f.get('customerName') || '').trim().slice(0, 80), phone: cleanDzMobile(f.get('phone')),
     wilaya: String(f.get('wilaya') || ''), city: String(f.get('city') || '').trim(),
     address: String(f.get('address') || '').trim(), note: String(f.get('note') || '').trim(),
     deliveryType,
@@ -273,11 +315,13 @@ $('#checkoutForm').addEventListener('submit', async e => {
     subtotal: t.subtotal, deliveryFee: t.deliveryFee, total: t.total,
     status: 'new', createdAt: serverTimestamp()
   };
-  if (!/^[+\d][\d\s.-]{7,19}$/.test(order.phone)) { toast('رقم الهاتف غير صحيح'); return; }
+  if (!order.phone) { toast('رقم الهاتف غير صحيح (مثال: 0550 12 34 56)'); return; }
+  if (!WILAYAS.includes(order.wilaya)) { toast('اختار الولاية'); return; }
   try {
-    showLoading(true);
+    sending = true; showLoading(true);
     const ref = await addDoc(collection(db, 'orders'), order);
-    lastSubmit = Date.now();
+    lastSubmit = Date.now(); lsSet('souq_ts', [...recent, lastSubmit]);
+    trackPx('Purchase', { ids: order.items.map(i => i.id), value: order.total, qty: order.items.reduce((s, i) => s + i.qty, 0) });
     lsSet('souq_customer', { customerName: order.customerName, phone: order.phone, wilaya: order.wilaya, city: order.city, address: order.address });
     lsSet('souq_orders', [ref.id, ...lsGet('souq_orders', [])].slice(0, 30));
     cart = []; saveCart(); e.target.reset(); deliveryType = 'home';
@@ -289,7 +333,7 @@ $('#checkoutForm').addEventListener('submit', async e => {
   } catch (err) {
     console.error(err);
     toast(err.code === 'permission-denied' ? 'تعذر إرسال الطلب: تأكد من المعلومات.' : 'فشل إرسال الطلب، حاول مجدداً.');
-  } finally { showLoading(false); }
+  } finally { sending = false; showLoading(false); }
 });
 
 // ---------- التتبع ----------

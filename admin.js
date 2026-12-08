@@ -11,6 +11,7 @@ import { firebaseConfig, appCheckSiteKey } from './firebase-config.js';
 const ADMIN_EMAIL = '111aez333@gmail.com';
 const CLOUD = 'prp1oxzx', PRESET = 'Storedz';
 
+try { if (top !== self) top.location = self.location; } catch { document.documentElement.style.display = 'none'; }
 const firebaseApp = initializeApp(firebaseConfig);
 try {
   if (['localhost', '127.0.0.1'].includes(location.hostname)) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
@@ -213,7 +214,7 @@ $('#productForm').addEventListener('submit', async e => {
 });
 
 // ---------- الإعدادات ----------
-const SET_FIELDS = { storeName: '#stName', tagline: '#stTagline', phone: '#stPhone', whatsapp: '#stWhatsapp', messenger: '#stMessenger', tiktok: '#stTiktok', facebook: '#stFacebook', instagram: '#stInstagram', heroTitle: '#stHeroTitle', heroText: '#stHeroText', footer: '#stFooter' };
+const SET_FIELDS = { storeName: '#stName', tagline: '#stTagline', phone: '#stPhone', whatsapp: '#stWhatsapp', messenger: '#stMessenger', metaPixel: '#stMetaPixel', tiktokPixel: '#stTiktokPixel', tiktok: '#stTiktok', facebook: '#stFacebook', instagram: '#stInstagram', heroTitle: '#stHeroTitle', heroText: '#stHeroText', footer: '#stFooter' };
 async function loadSettings() {
   try {
     const s = await getDoc(doc(db, 'settings', 'store')); const d = s.exists() ? s.data() : {};
@@ -226,6 +227,8 @@ $('#settingsForm').addEventListener('submit', async e => {
   const fee = Math.max(0, Number($('#stFee').value) || 0), feeO = $('#stFeeOffice').value.trim();
   const d = { deliveryFee: fee, deliveryFeeOffice: feeO === '' ? fee : Math.max(0, Number(feeO) || 0), freeFrom: Math.max(0, Number($('#stFree').value) || 0), updatedAt: serverTimestamp() };
   for (const [k, sel] of Object.entries(SET_FIELDS)) d[k] = $(sel).value.trim();
+  if (d.metaPixel && !/^\d{8,20}$/.test(d.metaPixel)) { toast('معرّف Meta Pixel لازم أرقام فقط (8-20)'); return; }
+  if (d.tiktokPixel && !/^[A-Za-z0-9]{10,30}$/.test(d.tiktokPixel)) { toast('معرّف TikTok Pixel غير صحيح'); return; }
   showLoading(true);
   try { await setDoc(doc(db, 'settings', 'store'), d, { merge: true }); toast('تم حفظ الإعدادات ✅'); }
   catch { toast('تعذر الحفظ'); }

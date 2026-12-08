@@ -13,6 +13,26 @@ service cloud.firestore {
         (l.size() < 3 || cloudImg(l[2])) && (l.size() < 4 || cloudImg(l[3])) && (l.size() < 5 || cloudImg(l[4])) && (l.size() < 6 || cloudImg(l[5]));
     }
 
+    // كل عنصر فـ الطلب: حقول محدّدة وأحجام معقولة (الحد الأقصى 10 عناصر).
+    function itemOk(i) {
+      return i is map && i.keys().hasOnly(['id','name','price','qty','image','size','color']) &&
+        i.keys().hasAll(['id','name','price','qty']) &&
+        i.id is string && i.id.size() >= 1 && i.id.size() <= 40 &&
+        i.name is string && i.name.size() >= 1 && i.name.size() <= 120 &&
+        i.price is number && i.price >= 0 && i.price <= 10000000 &&
+        i.qty is int && i.qty >= 1 && i.qty <= 99 &&
+        i.get('image', '') is string && i.get('image', '').size() <= 500 &&
+        i.get('size', '') is string && i.get('size', '').size() <= 30 &&
+        i.get('color', '') is string && i.get('color', '').size() <= 30;
+    }
+    function itemsOk(l) {
+      return l is list && l.size() >= 1 && l.size() <= 10 && itemOk(l[0]) &&
+        (l.size() < 2 || itemOk(l[1])) && (l.size() < 3 || itemOk(l[2])) && (l.size() < 4 || itemOk(l[3])) &&
+        (l.size() < 5 || itemOk(l[4])) && (l.size() < 6 || itemOk(l[5])) && (l.size() < 7 || itemOk(l[6])) &&
+        (l.size() < 8 || itemOk(l[7])) && (l.size() < 9 || itemOk(l[8])) && (l.size() < 10 || itemOk(l[9]));
+    }
+    function shortList(l) { return l is list && l.size() <= 12; }
+
     // سعر التوصيل لازم يطابق إعدادات المتجر (ما يقدرش الزبون يبدّلو).
     function storePath() { return /databases/$(database)/documents/settings/store; }
     function feeOk(d) {
@@ -36,7 +56,8 @@ service cloud.firestore {
         request.resource.data.price is number && request.resource.data.price >= 0 &&
         request.resource.data.active is bool &&
         request.resource.data.description is string && request.resource.data.description.size() <= 3000 &&
-        imgsOk(request.resource.data.images);
+        imgsOk(request.resource.data.images) &&
+        shortList(request.resource.data.get('sizes', [])) && shortList(request.resource.data.get('colors', []));
       allow delete: if isAdmin();
     }
 
@@ -59,13 +80,13 @@ service cloud.firestore {
         request.resource.data.get('deliveryType', 'home') in ['home', 'office'] &&
         request.resource.data.createdAt == request.time &&
         request.resource.data.customerName is string && request.resource.data.customerName.size() >= 2 && request.resource.data.customerName.size() <= 80 &&
-        request.resource.data.phone is string && request.resource.data.phone.size() >= 8 && request.resource.data.phone.size() <= 20 &&
+        request.resource.data.phone is string && request.resource.data.phone.matches('0[567][0-9]{8}') &&
         request.resource.data.wilaya is string && request.resource.data.wilaya.size() >= 2 && request.resource.data.wilaya.size() <= 60 &&
         request.resource.data.get('city', '') is string && request.resource.data.get('city', '').size() <= 80 &&
         request.resource.data.address is string && request.resource.data.address.size() >= 3 && request.resource.data.address.size() <= 300 &&
         request.resource.data.get('note', '') is string && request.resource.data.get('note', '').size() <= 500 &&
-        request.resource.data.items is list && request.resource.data.items.size() >= 1 && request.resource.data.items.size() <= 30 &&
-        request.resource.data.subtotal is number && request.resource.data.subtotal >= 0 &&
+        itemsOk(request.resource.data.items) &&
+        request.resource.data.subtotal is number && request.resource.data.subtotal >= 0 && request.resource.data.subtotal <= 100000000 &&
         request.resource.data.deliveryFee is number && request.resource.data.deliveryFee >= 0 && request.resource.data.deliveryFee <= 100000 &&
         request.resource.data.total is number && request.resource.data.total == request.resource.data.subtotal + request.resource.data.deliveryFee &&
         feeOk(request.resource.data);
